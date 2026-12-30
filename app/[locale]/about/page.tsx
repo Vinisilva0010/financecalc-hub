@@ -1,5 +1,6 @@
 import { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { buildMetadata } from "@/lib/seo";
 import Link from "next/link";
 import Footer from "@/components/Footer";
 import { ShieldCheck, Code, DollarSign, Award, UserCheck } from "lucide-react";
@@ -10,39 +11,20 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "about" });
   const isPt = locale === "pt";
-  const baseUrl = "https://financecalchub.zanvexis.com";
   const path = "/about";
 
   const title = isPt ? "Sobre | FinanceCalc Hub" : "About | FinanceCalc Hub";
   const description = t("subtitle");
 
-  return {
-    title,
-    description,
-    alternates: {
-      canonical: `${baseUrl}/${locale}${path}`,
-      languages: { en: `${baseUrl}/en${path}`, pt: `${baseUrl}/pt${path}` },
-    },
-    openGraph: {
-      title,
-      description,
-      url: `${baseUrl}/${locale}${path}`,
-      siteName: "FinanceCalc Hub",
-      locale: isPt ? "pt_BR" : "en_US",
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-    },
-  };
+  return buildMetadata({ locale, path, title, description });
 }
 
 export default async function AboutPage({ params }: Props) {
   const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "about" });
   const isPt = locale === "pt";
   const baseUrl = "https://financecalchub.zanvexis.com";
@@ -59,8 +41,8 @@ export default async function AboutPage({ params }: Props) {
       "jobTitle": "Software Engineer & Founder",
       "url": `${baseUrl}/${locale}/author/vinicius-pontual`,
       "sameAs": [
-        "https://github.com/vnspo",
-        "https://linkedin.com/in/vinicius-pontual"
+        "https://github.com/Vinisilva0010",
+        "https://www.linkedin.com/in/vinicius-pontual-dev"
       ]
     }
   };

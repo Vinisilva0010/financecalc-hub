@@ -3,11 +3,27 @@ import { Link } from "@/lib/i18n/routing";
 import Footer from "@/components/Footer";
 import { ArrowRight, Calendar } from "lucide-react";
 import { Metadata } from "next";
+import { setRequestLocale } from "next-intl/server";
+import { buildMetadata, localizedUrl } from "@/lib/seo";
+import JsonLd from "@/components/JsonLd";
 
-export const metadata: Metadata = {
-  title: "Financial Guides & Articles | FinanceCalc Hub",
-  description: "In-depth financial guides, calculation strategies, and debt payoff methods built for high-precision decision making.",
-};
+// Was a static English `metadata` export: /pt/blog shipped the exact same
+// title/description as /en/blog, with no canonical/hreflang at all.
+export async function generateMetadata({ params }: BlogPageProps): Promise<Metadata> {
+  const { locale } = await params;
+  setRequestLocale(locale);
+  const isPt = locale === "pt";
+  return buildMetadata({
+    locale,
+    path: "/blog",
+    title: isPt
+      ? "Guias e Artigos Financeiros | FinanceCalc Hub"
+      : "Financial Guides & Articles | FinanceCalc Hub",
+    description: isPt
+      ? "Guias financeiros detalhados, estratégias de cálculo e métodos para quitar dívidas e planejar investimentos com precisão."
+      : "In-depth financial guides, calculation strategies, and debt payoff methods built for high-precision decision making.",
+  });
+}
 
 interface BlogPageProps {
   params: Promise<{ locale: string }>;
@@ -15,10 +31,30 @@ interface BlogPageProps {
 
 export default async function BlogListPage({ params }: BlogPageProps) {
   const { locale } = await params;
+  setRequestLocale(locale);
   const posts = getAllPosts(locale);
+  const isPt = locale === "pt";
+  const itemListSchema = {
+    "@context": "https://schema.org",
+    "@type": "CollectionPage",
+    name: isPt ? "Guias e Artigos Financeiros" : "Financial Guides & Articles",
+    url: localizedUrl(locale, "/blog"),
+    inLanguage: isPt ? "pt-BR" : "en-US",
+    mainEntity: {
+      "@type": "ItemList",
+      numberOfItems: posts.length,
+      itemListElement: posts.map((post, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        name: post.title,
+        url: localizedUrl(locale, `/blog/${post.slug}`),
+      })),
+    },
+  };
 
   return (
     <main className="flex min-h-screen flex-1 flex-col justify-between bg-white">
+      <JsonLd data={itemListSchema} />
       <div>
         {/* HEADER */}
         <section className="border-b-[6px] border-black bg-yellow-300 py-12 md:py-16">
@@ -27,19 +63,29 @@ export default async function BlogListPage({ params }: BlogPageProps) {
               SEO Content Hub
             </div>
             <h1 className="mb-4 text-4xl font-black uppercase tracking-[-1.5px] text-black md:text-6xl">
-              Financial Guides & Insights
+              {isPt ? "Guias e Artigos Financeiros" : "Financial Guides & Insights"}
             </h1>
             <p className="max-w-2xl text-lg font-bold text-black/80">
-              Master your personal finances, compare calculation formulas, and make data-backed choices.
+              {isPt ? "Domine suas finanças pessoais, compare fórmulas de cálculo e tome decisões baseadas em números." : "Master your personal finances, compare calculation formulas, and make data-backed choices."}
             </p>
           </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 pt-10">
+          <p className="text-base font-bold text-black/80">
+            {isPt ? "Prefere calcular direto? " : "Prefer to run the numbers? "}
+            <Link href="/tools" locale={locale} className="font-black underline">
+              {isPt ? "Veja todas as calculadoras financeiras" : "See all financial calculators"}
+            </Link>
+            .
+          </p>
         </section>
 
         {/* POSTS GRID */}
         <section className="mx-auto max-w-6xl px-4 py-12 md:py-16">
           {posts.length === 0 ? (
             <div className="border-[5px] border-black bg-white p-8 text-center font-bold">
-              No articles published for this region yet.
+              {isPt ? "Nenhum artigo publicado ainda." : "No articles published for this region yet."}
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
@@ -91,7 +137,7 @@ export default async function BlogListPage({ params }: BlogPageProps) {
                       locale={locale}
                       className="inline-flex items-center gap-2 self-start border-[4px] border-black bg-black px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white transition-colors hover:bg-yellow-300 hover:text-black"
                     >
-                      <span>Read Guide</span>
+                      <span>{isPt ? "Ler Guia" : "Read Guide"}</span>
                       <ArrowRight className="h-4 w-4" />
                     </Link>
                   </div>

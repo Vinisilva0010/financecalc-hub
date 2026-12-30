@@ -1,5 +1,6 @@
 import { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { setRequestLocale } from "next-intl/server";
+import { buildMetadata } from "@/lib/seo";
 import Link from "next/link";
 import { ShieldCheck, Code, Award, ExternalLink } from "lucide-react";
 
@@ -9,24 +10,18 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
-  const baseUrl = "https://financecalchub.zanvexis.com";
+  setRequestLocale(locale);
   const title = locale === "pt" ? "Vinicius Pontual - Autor e Engenheiro Principal | FinanceCalc Hub" : "Vinicius Pontual - Author & Lead Engineer | FinanceCalc Hub";
   const description = locale === "pt" 
     ? "Conheça Vinicius Pontual, engenheiro de software especialista em algoritmos financeiros de alta precisão e criador do FinanceCalc Hub."
     : "Meet Vinicius Pontual, software engineer specializing in high-precision financial algorithms and creator of FinanceCalc Hub.";
 
-  return {
-    title,
-    description,
-    alternates: {
-      canonical: `${baseUrl}/${locale}/author/vinicius-pontual`,
-      languages: { en: `${baseUrl}/en/author/vinicius-pontual`, pt: `${baseUrl}/pt/author/vinicius-pontual` },
-    },
-  };
+  return buildMetadata({ locale, path: "/author/vinicius-pontual", title, description });
 }
 
 export default async function AuthorPage({ params }: Props) {
   const { locale } = await params;
+  setRequestLocale(locale);
   const isPt = locale === "pt";
 
   const jsonLd = {
@@ -40,8 +35,8 @@ export default async function AuthorPage({ params }: Props) {
     },
     "url": `https://financecalchub.zanvexis.com/${locale}/author/vinicius-pontual`,
     "sameAs": [
-      "https://github.com/vinnipontual",
-      "https://linkedin.com/in/viniciuspontual",
+      "https://github.com/Vinisilva0010",
+      "https://www.linkedin.com/in/vinicius-pontual-dev",
       "https://zanvexis.com"
     ]
   };
@@ -74,7 +69,7 @@ export default async function AuthorPage({ params }: Props) {
 
             <div className="flex flex-wrap justify-center md:justify-start gap-3 pt-2">
               <a
-                href="https://github.com/vinnipontual"
+                href="https://github.com/Vinisilva0010"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 border-[2px] border-black bg-neutral-100 px-3 py-1.5 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_#000] hover:bg-yellow-300"
@@ -82,7 +77,7 @@ export default async function AuthorPage({ params }: Props) {
                 GitHub <ExternalLink className="h-3 w-3" />
               </a>
               <a
-                href="https://linkedin.com/in/viniciuspontual"
+                href="https://www.linkedin.com/in/vinicius-pontual-dev"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-2 border-[2px] border-black bg-neutral-100 px-3 py-1.5 text-xs font-black uppercase tracking-wider shadow-[2px_2px_0_#000] hover:bg-yellow-300"

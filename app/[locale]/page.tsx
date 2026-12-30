@@ -1,5 +1,7 @@
 import { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { buildMetadata } from "@/lib/seo";
+import { getAllPosts } from "@/lib/blog";
 import HomeClient from "./HomeClient";
 
 interface Props {
@@ -8,34 +10,20 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations({ locale });
-  const baseUrl = "https://financecalchub.zanvexis.com";
 
-  return {
+  return buildMetadata({
+    locale,
+    path: "",
     title: t("metadata.title"),
     description: t("metadata.description"),
-    alternates: {
-      canonical: `${baseUrl}/${locale}`,
-      languages: { en: `${baseUrl}/en`, pt: `${baseUrl}/pt` },
-    },
-    openGraph: {
-      title: t("metadata.title"),
-      description: t("metadata.description"),
-      url: `${baseUrl}/${locale}`,
-      siteName: "FinanceCalc Hub",
-      locale: locale === "pt" ? "pt_BR" : "en_US",
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: t("metadata.title"),
-      description: t("metadata.description"),
-    },
-  };
+  });
 }
 
 export default async function Page({ params }: Props) {
   const { locale } = await params;
+  setRequestLocale(locale);
   const baseUrl = "https://financecalchub.zanvexis.com";
 
   const jsonLdOrganization = {
@@ -50,21 +38,11 @@ export default async function Page({ params }: Props) {
       "url": `${baseUrl}/${locale}/author/vinicius-pontual`
     },
     "sameAs": [
-      "https://github.com/vnspo",
-      "https://linkedin.com/in/vinicius-pontual"
+      "https://github.com/Vinisilva0010",
+      "https://www.linkedin.com/in/vinicius-pontual-dev"
     ]
   };
 
-  const jsonLdWebSite = {
-    "@context": "https://schema.org",
-    "@type": "WebSite",
-    "name": "FinanceCalc Hub",
-    "url": baseUrl,
-    "publisher": {
-      "@type": "Organization",
-      "name": "FinanceCalc Hub"
-    }
-  };
 
   return (
     <>
@@ -72,11 +50,7 @@ export default async function Page({ params }: Props) {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdOrganization) }}
       />
-      <script
-        type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdWebSite) }}
-      />
-      <HomeClient />
+      <HomeClient latestPosts={getAllPosts(locale).slice(0, 6).map((post) => ({ slug: post.slug, title: post.title, description: post.description }))} />
     </>
   );
 }

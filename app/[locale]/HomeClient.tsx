@@ -9,7 +9,13 @@ import {
   PiggyBank, Target, BarChart3, ShieldCheck, Zap, Lock, ArrowRight
 } from "lucide-react";
 
-export default function HomePage() {
+interface LatestPost {
+  slug: string;
+  title: string;
+  description: string;
+}
+
+export default function HomePage({ latestPosts = [] }: { latestPosts?: LatestPost[] }) {
   const t = useTranslations();
 
   const tools = [
@@ -234,6 +240,34 @@ export default function HomePage() {
             </div>
           </div>
         </section>
+
+                {/* ==================== LATEST GUIDES (internal linking) ==================== */}
+        {latestPosts.length > 0 && (
+          <section className="mx-auto max-w-6xl px-4 py-16 md:py-24">
+            <div className="mb-12 border-b-[6px] border-black pb-6">
+              <h2 className="mb-3 text-4xl font-black uppercase tracking-[-3px] text-black sm:text-6xl">
+                {t("nav.blog")}
+              </h2>
+              <p className="text-xl font-black text-black/80">
+                <Link href="/blog" className="underline hover:bg-yellow-300">
+                  {t("hero.ctaSecondary")}
+                </Link>
+              </p>
+            </div>
+            <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
+              {latestPosts.map((post) => (
+                <article key={post.slug} className="border-[6px] border-black bg-white p-6 shadow-[8px_8px_0_#000]">
+                  <h3 className="mb-3 text-xl font-black uppercase leading-tight tracking-tight text-black">
+                    <Link href={`/blog/${post.slug}`} className="hover:underline">
+                      {post.title}
+                    </Link>
+                  </h3>
+                  <p className="text-sm font-bold leading-relaxed text-black/75">{post.description}</p>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
 
         {/* ==================== FINAL CTA ==================== */}
         <section className="bg-white py-20 text-black">

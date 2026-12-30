@@ -1,8 +1,8 @@
 import { MetadataRoute } from "next";
 import { getAllPosts } from "@/lib/blog";
+import { SITE_URL, SEO_LAST_MODIFIED, localizedUrl } from "@/lib/seo";
 
-const BASE_URL = "https://financecalchub.zanvexis.com";
-const LOCALES = ["en", "pt"];
+const LOCALES = ["en", "pt"] as const;
 
 const TOOLS = [
   "affordability",
@@ -15,66 +15,64 @@ const TOOLS = [
   "mortgage-calculator",
 ];
 
-const LEGAL_PAGES = [
-  "about",
-  "disclaimer",
-  "privacy",
-  "terms",
-  "contact",
-  "blog",
-  "tools",
+const STATIC_PAGES = [
+  "",
+  "/tools",
+  "/blog",
+  "/about",
+  "/contact",
+  "/author/vinicius-pontual",
+  "/disclaimer",
+  "/privacy",
+  "/terms",
 ];
+
+function entry(
+  locale: string,
+  path: string,
+  priority: number,
+  changeFrequency: MetadataRoute.Sitemap[number]["changeFrequency"]
+): MetadataRoute.Sitemap[number] {
+  return {
+    url: localizedUrl(locale, path),
+    // Every URL below had its metadata/internal linking revised on this
+    // date, so this is a truthful lastmod (previously `new Date()` at
+    // build time, which went stale between deploys).
+    lastModified: SEO_LAST_MODIFIED,
+    changeFrequency,
+    priority,
+    alternates: {
+      languages: {
+        en: localizedUrl("en", path),
+        pt: localizedUrl("pt", path),
+        "x-default": localizedUrl("en", path),
+      },
+    },
+  };
+}
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const routes: MetadataRoute.Sitemap = [];
 
-  LOCALES.forEach((locale) => {
-    routes.push({
-      url: `${BASE_URL}/${locale}`,
-      lastModified: new Date(),
-      changeFrequency: "daily",
-      priority: 1.0,
-    });
-
-    LEGAL_PAGES.forEach((page) => {
-      routes.push({
-        url: `${BASE_URL}/${locale}/${page}`,
-        lastModified: new Date(),
-        changeFrequency: "weekly",
-        priority: page === "blog" || page === "tools" ? 0.9 : 0.5,
-      });
-    });
-
-    TOOLS.forEach((tool) => {
-      routes.push({
-        url: `${BASE_URL}/${locale}/tools/${tool}`,
-        lastModified: new Date(),
-        changeFrequency: "weekly",
-        priority: 0.9,
-      });
-    });
-  });
-
-  const postsEn = getAllPosts("en");
-  const postsPt = getAllPosts("pt");
-
-  postsEn.forEach((post) => {
-    routes.push({
-      url: `${BASE_URL}/en/blog/${post.slug}`,
-      lastModified: new Date(post.updatedAt || post.date),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    });
-  });
-
-  postsPt.forEach((post) => {
-    routes.push({
-      url: `${BASE_URL}/pt/blog/${post.slug}`,
-      lastModified: new Date(post.updatedAt || post.date),
-      changeFrequency: "monthly",
-      priority: 0.8,
-    });
-  });
+  for (const locale of LOCALES) {
+    for (const path of STATIC_PAGES) {
+      routes.push(
+        entry(
+          locale,
+          path,
+          path === "" ? 1.0 : path === "/tools" || path === "/blog" ? 0.9 : 0.5,
+          path === "" ? "daily" : "weekly"
+        )
+      );
+    }
+    for (const tool of TOOLS) {
+      routes.push(entry(locale, `/tools/${tool}`, 0.9, "weekly"));
+    }
+    // All blog posts for this locale (28 EN + 28 PT at time of writing).
+    for (const post of getAllPosts(locale)) {
+      routes.push(entry(locale, `/blog/${post.slug}`, 0.8, "monthly"));
+    }
+  }
 
   return routes;
 }
