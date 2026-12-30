@@ -1,5 +1,6 @@
 import { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { buildMetadata } from "@/lib/seo";
 import Footer from "@/components/Footer";
 import { FileText } from "lucide-react";
 
@@ -9,39 +10,20 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "terms" });
   const isPt = locale === "pt";
-  const baseUrl = "https://financecalchub.zanvexis.com";
   const path = "/terms";
 
   const title = isPt ? "Termos de Uso | FinanceCalc Hub" : "Terms of Service | FinanceCalc Hub";
   const description = t("subtitle");
 
-  return {
-    title,
-    description,
-    alternates: {
-      canonical: `${baseUrl}/${locale}${path}`,
-      languages: { en: `${baseUrl}/en${path}`, pt: `${baseUrl}/pt${path}` },
-    },
-    openGraph: {
-      title,
-      description,
-      url: `${baseUrl}/${locale}${path}`,
-      siteName: "FinanceCalc Hub",
-      locale: isPt ? "pt_BR" : "en_US",
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title,
-      description,
-    },
-  };
+  return buildMetadata({ locale, path, title, description });
 }
 
 export default async function TermsPage({ params }: Props) {
   const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations({ locale, namespace: "terms" });
   const isPt = locale === "pt";
   const baseUrl = "https://financecalchub.zanvexis.com";

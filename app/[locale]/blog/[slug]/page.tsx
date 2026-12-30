@@ -1,4 +1,6 @@
-import { getPostBySlug } from "@/lib/blog";
+import { getPostBySlug, getAllPosts } from "@/lib/blog";
+import { setRequestLocale } from "next-intl/server";
+import { buildMetadata, localizedUrl, SITE_URL } from "@/lib/seo";
 import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import { MdxLink } from "@/components/mdx-link";
@@ -8,7 +10,6 @@ import JsonLd from "@/components/JsonLd";
 import { Calendar, Clock, ArrowLeft, Calculator, User } from "lucide-react";
 import { Metadata } from "next";
 
-const SITE_URL = "https://financecalchub.zanvexis.com";
 
 interface BlogPostPageProps {
   params: Promise<{
@@ -17,30 +18,40 @@ interface BlogPostPageProps {
   }>;
 }
 
+export function generateStaticParams() {
+  return ["en", "pt"].flatMap((locale) =>
+    getAllPosts(locale).map((post) => ({ locale, slug: post.slug }))
+  );
+}
+
 export async function generateMetadata({ params }: BlogPostPageProps): Promise<Metadata> {
   const { locale, slug } = await params;
+  setRequestLocale(locale);
   const post = getPostBySlug(slug, locale);
 
   if (!post) {
     return { title: "Post Not Found" };
   }
 
-  return {
+  // Was missing canonical/hreflang/Twitter entirely ("duplicate without
+  // user-selected canonical" in Search Console). EN and PT posts share
+  // the same slug, so the reciprocal hreflang pair is exact.
+  return buildMetadata({
+    locale,
+    path: `/blog/${slug}`,
     title: `${post.frontmatter.title} | FinanceCalc Hub`,
     description: post.frontmatter.description,
     keywords: post.frontmatter.keywords,
-    openGraph: {
-      title: post.frontmatter.title,
-      description: post.frontmatter.description,
-      type: "article",
-      publishedTime: post.frontmatter.date,
-      modifiedTime: post.frontmatter.updatedAt,
-    },
-  };
+    type: "article",
+    image: post.frontmatter.image,
+    publishedTime: post.frontmatter.date,
+    modifiedTime: post.frontmatter.updatedAt,
+  });
 }
 
 export default async function BlogPostPage({ params }: BlogPostPageProps) {
   const { locale, slug } = await params;
+  setRequestLocale(locale);
   const post = getPostBySlug(slug, locale);
 
   if (!post) {
@@ -48,6 +59,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
   }
 
   const { frontmatter, content, readTime, author } = post;
+  const isPt = locale === "pt";
+  const relatedPosts = getAllPosts(locale)
+    .filter((candidate) => candidate.slug !== slug)
+    .slice(0, 6);
 
   // Schema JSON-LD para Google (Article + FAQPage)
   const articleSchema = {
@@ -61,8 +76,14 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
       "@type": "Person",
       name: author.name,
       jobTitle: author.role,
-      url: `${SITE_URL}${author.url}`,
+      url: localizedUrl(locale, "/author/vinicius-pontual"),
     },
+    publisher: { "@type": "Organization", name: "FinanceCalc Hub", url: SITE_URL },
+    mainEntityOfPage: localizedUrl(locale, `/blog/${slug}`),
+    inLanguage: locale === "pt" ? "pt-BR" : "en-US",
+    ...(frontmatter.image
+      ? { image: frontmatter.image.startsWith("http") ? frontmatter.image : `${SITE_URL}${frontmatter.image}` }
+      : {}),
   };
 
   const faqSchema = frontmatter.faqs?.length
@@ -94,7 +115,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               className="inline-flex items-center gap-2 border-[3px] border-black bg-yellow-300 px-3 py-1 text-xs font-black uppercase mb-6 shadow-[3px_3px_0_#000]"
             >
               <ArrowLeft className="w-4 h-4" />
-              <span>Back to Articles</span>
+              <span>{isPt ? "Voltar aos Artigos" : "Back to Articles"}</span>
             </Link>
 
             <div className="flex items-center gap-4 text-xs font-black uppercase mb-4">
@@ -103,11 +124,11 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               </span>
               <span className="flex items-center gap-1 text-black/70">
                 <User className="w-3.5 h-3.5" />
-                By {author.name}
+                <Link href="/author/vinicius-pontual" className="hover:underline">{isPt ? "Por" : "By"} {author.name}</Link>
               </span>
               <span className="flex items-center gap-1 text-black/70">
                 <Calendar className="w-3.5 h-3.5" />
-                Updated: {frontmatter.updatedAt}
+                {isPt ? "Atualizado:" : "Updated:"} {frontmatter.updatedAt}
               </span>
               <span className="flex items-center gap-1 text-black/70">
                 <Clock className="w-3.5 h-3.5" />
@@ -147,10 +168,10 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
             <div className="mt-12 border-[6px] border-black bg-yellow-300 p-8 shadow-[8px_8px_0_#000] flex flex-col sm:flex-row items-center justify-between gap-6">
               <div>
                 <h3 className="text-2xl font-black uppercase text-black mb-2">
-                  Ready to calculate your numbers?
+                  {isPt ? "Pronto para calcular seus números?" : "Ready to calculate your numbers?"}
                 </h3>
                 <p className="font-bold text-sm text-black/80">
-                  Use our bank-grade interactive calculator with instant results and complete privacy.
+                  {isPt ? "Use nossa calculadora interativa com resultados instantâneos e privacidade total." : "Use our bank-grade interactive calculator with instant results and complete privacy."}
                 </p>
               </div>
               <Link
@@ -158,7 +179,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
                 className="inline-flex items-center gap-2 border-[4px] border-black bg-black text-white px-8 py-4 text-sm font-black uppercase tracking-wider shrink-0 hover:bg-white hover:text-black transition-colors"
               >
                 <Calculator className="w-5 h-5" />
-                <span>Open Calculator</span>
+                <span>{isPt ? "Abrir Calculadora" : "Open Calculator"}</span>
               </Link>
             </div>
           )}
@@ -167,7 +188,7 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
           {frontmatter.faqs && frontmatter.faqs.length > 0 && (
             <div className="mt-16 border-[6px] border-black bg-white p-8 shadow-[8px_8px_0_#000]">
               <h2 className="text-3xl font-black uppercase mb-6 border-b-[4px] border-black pb-2">
-                Frequently Asked Questions
+                {isPt ? "Perguntas Frequentes" : "Frequently Asked Questions"}
               </h2>
               <div className="space-y-6">
                 {frontmatter.faqs.map((faq, idx) => (
@@ -183,6 +204,30 @@ export default async function BlogPostPage({ params }: BlogPostPageProps) {
               </div>
             </div>
           )}
+          {/* INTERNAL LINKING: related guides + indexes, so no post is an orphan */}
+          <div className="mt-16 border-[6px] border-black bg-white p-8 shadow-[8px_8px_0_#000]">
+            <h2 className="text-3xl font-black uppercase mb-6 border-b-[4px] border-black pb-2">
+              {isPt ? "Mais Guias Financeiros" : "More Financial Guides"}
+            </h2>
+            <ul className="space-y-5">
+              {relatedPosts.map((related) => (
+                <li key={related.slug}>
+                  <Link href={`/blog/${related.slug}`} locale={locale} className="text-lg font-black uppercase tracking-tight hover:underline">
+                    {related.title}
+                  </Link>
+                  <p className="font-bold text-sm text-black/75 leading-relaxed">{related.description}</p>
+                </li>
+              ))}
+            </ul>
+            <div className="mt-8 flex flex-wrap gap-4">
+              <Link href="/blog" locale={locale} className="inline-flex items-center gap-2 border-[4px] border-black bg-yellow-300 px-5 py-2.5 text-xs font-black uppercase tracking-wider text-black hover:bg-black hover:text-white transition-colors">
+                {isPt ? "Todos os Artigos" : "All Articles"}
+              </Link>
+              <Link href="/tools" locale={locale} className="inline-flex items-center gap-2 border-[4px] border-black bg-black px-5 py-2.5 text-xs font-black uppercase tracking-wider text-white hover:bg-yellow-300 hover:text-black transition-colors">
+                {isPt ? "Todas as Calculadoras" : "All Calculators"}
+              </Link>
+            </div>
+          </div>
         </section>
       </div>
 

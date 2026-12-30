@@ -1,5 +1,6 @@
 import { Metadata } from "next";
-import { getTranslations } from "next-intl/server";
+import { getTranslations, setRequestLocale } from "next-intl/server";
+import { buildMetadata } from "@/lib/seo";
 import DebtPayoffClient from "./DebtPayoffClient";
 
 interface Props {
@@ -8,35 +9,21 @@ interface Props {
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { locale } = await params;
+  setRequestLocale(locale);
   const t = await getTranslations({ locale });
-  const baseUrl = "https://financecalchub.zanvexis.com";
   const path = "/tools/debt-payoff";
 
-  return {
+  return buildMetadata({
+    locale,
+    path,
     title: `${t("tools.debtPayoff")} (2026) | FinanceCalc Hub`,
     description: t("tools.debtPayoffDesc"),
-    alternates: {
-      canonical: `${baseUrl}/${locale}${path}`,
-      languages: { en: `${baseUrl}/en${path}`, pt: `${baseUrl}/pt${path}` },
-    },
-    openGraph: {
-      title: `${t("tools.debtPayoff")} (2026) | FinanceCalc Hub`,
-      description: t("tools.debtPayoffDesc"),
-      url: `${baseUrl}/${locale}${path}`,
-      siteName: "FinanceCalc Hub",
-      locale: locale === "pt" ? "pt_BR" : "en_US",
-      type: "website",
-    },
-    twitter: {
-      card: "summary_large_image",
-      title: `${t("tools.debtPayoff")} (2026) | FinanceCalc Hub`,
-      description: t("tools.debtPayoffDesc"),
-    },
-  };
+  });
 }
 
 export default async function Page({ params }: Props) {
   const { locale } = await params;
+  setRequestLocale(locale);
   const isPt = locale === "pt";
 
   const faqs = isPt

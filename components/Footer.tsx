@@ -87,8 +87,23 @@ export default function Footer() {
               </h3>
               <ul className="space-y-2.5 text-sm font-bold">
                 <li>
+                  <Link href="/tools" className="transition-colors hover:text-yellow-300 hover:underline">
+                    {t("nav.tools")}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/blog" className="transition-colors hover:text-yellow-300 hover:underline">
+                    {t("nav.blog")}
+                  </Link>
+                </li>
+                <li>
                   <Link href="/about" className="transition-colors hover:text-yellow-300 hover:underline">
                     {t("nav.about")}
+                  </Link>
+                </li>
+                <li>
+                  <Link href="/author/vinicius-pontual" className="transition-colors hover:text-yellow-300 hover:underline">
+                    Vinicius Pontual
                   </Link>
                 </li>
                 <li>

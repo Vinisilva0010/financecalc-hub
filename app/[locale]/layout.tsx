@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { Inter } from "next/font/google";
 import Script from "next/script";
 import { NextIntlClientProvider } from "next-intl";
+import { setRequestLocale } from "next-intl/server";
+import { SITE_URL, SITE_NAME } from "@/lib/seo";
 import { routing } from "@/lib/i18n/routing";
 import { notFound } from "next/navigation";
 import { readFileSync } from "fs";
@@ -16,13 +18,34 @@ const inter = Inter({
   variable: "--font-sans",
 });
 
-export const metadata: Metadata = {
-  title: "FinanceCalc Hub",
-  description: "Free financial calculators for smarter money decisions",
-  verification: {
-    google: "QuRgiL70MlGbEKhROyOrhw9BfSM3evogJSsdU2a5G5s",
-  },
-};
+export function generateStaticParams() {
+  return routing.locales.map((locale) => ({ locale }));
+}
+
+// Localized fallback only: every page defines its own title/description/
+// canonical/hreflang via buildMetadata (lib/seo.ts). Previously this static
+// English metadata was inherited by /tools and /blog in BOTH locales.
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string }>;
+}): Promise<Metadata> {
+  const { locale } = await params;
+  const isPt = locale === "pt";
+  return {
+    metadataBase: new URL(SITE_URL),
+    title: isPt
+      ? "FinanceCalc Hub - Calculadoras Financeiras Grátis"
+      : "FinanceCalc Hub - Free Financial Calculators",
+    description: isPt
+      ? "Calculadoras financeiras gratuitas para hipoteca, empréstimos, investimentos, poupança e quitação de dívidas."
+      : "Free financial calculators for mortgage, loans, investments, savings, and debt payoff.",
+    robots: { index: true, follow: true },
+    verification: {
+      google: "QuRgiL70MlGbEKhROyOrhw9BfSM3evogJSsdU2a5G5s",
+    },
+  };
+}
 
 export default async function LocaleLayout({
   children,
@@ -36,6 +59,7 @@ export default async function LocaleLayout({
   if (!routing.locales.includes(locale as "en" | "pt")) {
     notFound();
   }
+  setRequestLocale(locale);
 
   const messagesPath = join(process.cwd(), "messages", `${locale}.json`);
   const messages = JSON.parse(readFileSync(messagesPath, "utf-8"));
@@ -57,6 +81,19 @@ export default async function LocaleLayout({
           `}
         </Script>
 
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "WebSite",
+              name: SITE_NAME,
+              url: `${SITE_URL}/${locale}`,
+              inLanguage: locale === "pt" ? "pt-BR" : "en-US",
+              publisher: { "@type": "Organization", name: SITE_NAME, url: SITE_URL },
+            }),
+          }}
+        />
         <NextIntlClientProvider messages={messages} locale={locale}>
           {/* Header / Navbar */}
           <header className="sticky top-0 z-50 border-b-[5px] border-black bg-white">
@@ -75,6 +112,7 @@ export default async function LocaleLayout({
                     { href: "/tools", label: "nav.tools" },
                     { href: "/blog", label: "nav.blog" },
                     { href: "/about", label: "nav.about" },
+                    { href: "/contact", label: "nav.contact" },
                   ].map((item) => {
                     const navClassName =
                       "border-[3px] border-transparent px-3 py-1.5 text-xs font-black uppercase tracking-wider transition-all hover:border-black hover:bg-yellow-300 hover:shadow-[3px_3px_0_#000]";
